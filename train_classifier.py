@@ -28,18 +28,23 @@ test_loader = DataLoader(test_ds, batch_size=32)
 model = torch.hub.load('facebookresearch/dinov2', 'dinov2_vits14').to(DEVICE)
 model.eval()
 
-def extract(loader):
-    feats, labels = [], []
+def extract_features(model, loader, device):
+    features, labels = [], []
 
+    model.eval()
     with torch.no_grad():
-        for x, y in loader:
-            x = x.to(DEVICE)
-            f = model(x)
+        for x, y, meta in loader:
+            x = x.to(device)
 
-            feats.append(f.cpu())
+            f = model(x).cpu()
+
+            meta = torch.tensor(meta).float()
+            combined = torch.cat([f, meta], dim=1)
+
+            features.append(combined)
             labels.append(y)
 
-    return torch.cat(feats).numpy(), torch.cat(labels).numpy()
+    return torch.cat(features).numpy(), torch.cat(labels).numpy()
 
 X_train, y_train = extract(train_loader)
 X_test, y_test = extract(test_loader)
